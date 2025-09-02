@@ -4,44 +4,77 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { COLORS } from '../constants/theme';
 import StripedBackground from '../components/StripedBackground';
 import { useTabBarVisibility } from '@/navigation/TabBarVisibilityContext';
+import { Word, WordTag } from '../types/word';
+import { WordBookService } from '../services/wordBookService';
 import Animated, { 
   useSharedValue, 
   useAnimatedStyle, 
   withSpring
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 
 const { width, height } = Dimensions.get('window');
 
-// 模拟单词数据（仅用于展示：单词 / 中文 / 常见形式）
-const SAMPLE_WORDS = [
+// 默认示例单词（数据库为空时使用）
+const DEFAULT_WORDS: Word[] = [
   {
-    id: 1,
-    word: 'serendipity',
-    meaning: '意外发现珍奇事物的能力',
+    id: 'default-1',
+    english: 'serendipity',
+    chinese: '意外发现珍奇事物的能力',
     forms: '复数 serendipities',
+    phonetic: '/ˌserənˈdɪpəti/',
+    tag: WordTag.UNKNOWN,
+    studyCount: 0,
+    testCount: 0,
+    wordBookId: 'default',
+    createdAt: new Date(),
+    updatedAt: new Date()
   },
   {
-    id: 2,
-    word: 'ephemeral',
-    meaning: '短暂的，转瞬即逝的',
+    id: 'default-2',
+    english: 'ephemeral',
+    chinese: '短暂的，转瞬即逝的',
     forms: '比较级 more ephemeral；最高级 most ephemeral',
+    phonetic: '/ɪˈfem(ə)rəl/',
+    tag: WordTag.UNKNOWN,
+    studyCount: 0,
+    testCount: 0,
+    wordBookId: 'default',
+    createdAt: new Date(),
+    updatedAt: new Date()
   },
   {
-    id: 3,
-    word: 'resilience',
-    meaning: '恢复力，适应力',
+    id: 'default-3',
+    english: 'resilience',
+    chinese: '恢复力，适应力',
     forms: '复数 resiliences',
+    phonetic: '/rɪˈzɪljəns/',
+    tag: WordTag.UNKNOWN,
+    studyCount: 0,
+    testCount: 0,
+    wordBookId: 'default',
+    createdAt: new Date(),
+    updatedAt: new Date()
   },
 ];
 
 export default function StudyScreen() {
   const insets = useSafeAreaInsets();
-  const [currentWordIndex, setCurrentWordIndex] = useState(0);
-  const currentWord = SAMPLE_WORDS[currentWordIndex];
-  const { setHidden } = useTabBarVisibility();
   const navigation = useNavigation();
+  const route = useRoute();
+  const { setHidden } = useTabBarVisibility();
+  
+  // 从路由参数获取单词库信息
+  const { wordBookId, wordBookName } = route.params as { 
+    wordBookId: string; 
+    wordBookName: string; 
+  } || {};
+  
+  const [currentWordIndex, setCurrentWordIndex] = useState(0);
+  const [words, setWords] = useState<Word[]>(DEFAULT_WORDS);
+  const [loading, setLoading] = useState(true);
+  const currentWord = words[currentWordIndex];
 
   // 手势驱动的滑动动画
   const translateY = useSharedValue(0);
@@ -59,22 +92,61 @@ export default function StudyScreen() {
     opacity: opacity.value,
   }));
 
-  const goNextWord = () => {
-    console.log('goNextWord called, current:', currentWordIndex);
-    if (currentWordIndex < SAMPLE_WORDS.length - 1) {
+  // 加载学习单词
+  const loadStudyWords = async () => {
+    if (!wordBookId) {
+      setLoading(false);
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const wordsResult = await WordBookService.getStudyWords(wordBookId, 100);
+      if (wordsResult.success && wordsResult.data && wordsResult.data.length > 0) {
+        setWords(wordsResult.data);
+      }
+    } catch (error) {
+      console.log('加载单词失败:', error);
+    }
+    setLoading(false);
+  };
+
+  const goNextWord = async () => {
+    if (currentWordIndex < words.length - 1) {
+      // 记录当前单词的学习
+      if (currentWord) {
+        await WordBookService.recordWordStudy(currentWord.id);
+      }
       setCurrentWordIndex(currentWordIndex + 1);
     }
   };
 
   const goPrevWord = () => {
-    console.log('goPrevWord called, current:', currentWordIndex);
     if (currentWordIndex > 0) {
       setCurrentWordIndex(currentWordIndex - 1);
     }
   };
 
+  // 标记单词为熟悉
+  const markAsFamiliar = async () => {
+    if (currentWord) {
+      await WordBookService.updateWordTag(currentWord.id, WordTag.FAMILIAR);
+      await WordBookService.recordWordStudy(currentWord.id, WordTag.FAMILIAR);
+    }
+    goNextWord();
+  };
+
+  // 标记单词为不熟悉
+  const markAsUnfamiliar = async () => {
+    if (currentWord) {
+      await WordBookService.updateWordTag(currentWord.id, WordTag.UNFAMILIAR);
+      await WordBookService.recordWordStudy(currentWord.id, WordTag.UNFAMILIAR);
+    }
+    goNextWord();
+  };
+
   const goNext = () => {
-    if (currentWordIndex < SAMPLE_WORDS.length - 1) {
+    if (currentWordIndex < words.length - 1) {
       // 向上滑出动画
       translateY.value = withSpring(-height, { damping: 15, stiffness: 200 });
       opacity.value = withSpring(0, { damping: 15, stiffness: 200 });
@@ -141,8 +213,12 @@ export default function StudyScreen() {
   [currentWordIndex]);
 
   useEffect(() => {
+    // 初始化：加载单词数据
+    loadStudyWords();
+    
     // 标记栏固定显示
     barTranslateY.value = 0;
+    
     // 监听安卓硬件返回
     const onBack = () => {
       handleBack();
@@ -163,6 +239,13 @@ export default function StudyScreen() {
           <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
             <Ionicons name="chevron-back" size={22} color={COLORS.textPrimary} />
           </TouchableOpacity>
+          
+          {wordBookName && (
+            <View style={styles.headerInfo}>
+              <Text style={styles.headerTitle}>{wordBookName}</Text>
+              <Text style={styles.headerSubtitle}>随机学习模式</Text>
+            </View>
+          )}
         </View>
         
         {/* 手势驱动的单词卡片 */}
@@ -170,38 +253,14 @@ export default function StudyScreen() {
           style={[styles.centerWrap, cardStyle]}
           {...panResponder.panHandlers}
         >
-          <View style={styles.card}>
-            <Text style={styles.wordText}>{currentWord.word}</Text>
-            <Text style={styles.meaningText}>{currentWord.meaning}</Text>
-            <Text style={styles.formsText}>{currentWord.forms}</Text>
-            
-            {/* 页面指示器 */}
-            <Text style={styles.pageIndicator}>
-              {currentWordIndex + 1} / {SAMPLE_WORDS.length}
-            </Text>
-          </View>
+                      <View style={styles.card}>
+              <Text style={styles.wordText}>{currentWord?.english || ''}</Text>
+              <Text style={styles.meaningText}>{currentWord?.chinese || ''}</Text>
+              <Text style={styles.formsText}>{currentWord?.forms || ''}</Text>
+            </View>
         </Animated.View>
         
-        {/* 底部导航按钮 */}
-        <View style={styles.navigationContainer}>
-          <TouchableOpacity 
-            style={[styles.navBtn, currentWordIndex === 0 && styles.navBtnDisabled]} 
-            onPress={goPrev}
-            disabled={currentWordIndex === 0}
-          >
-            <Ionicons name="chevron-up" size={24} color={currentWordIndex === 0 ? COLORS.textMuted : COLORS.textPrimary} />
-            <Text style={[styles.navText, currentWordIndex === 0 && styles.navTextDisabled]}>上一个</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={[styles.navBtn, currentWordIndex === SAMPLE_WORDS.length - 1 && styles.navBtnDisabled]} 
-            onPress={goNext}
-            disabled={currentWordIndex === SAMPLE_WORDS.length - 1}
-          >
-            <Ionicons name="chevron-down" size={24} color={currentWordIndex === SAMPLE_WORDS.length - 1 ? COLORS.textMuted : COLORS.textPrimary} />
-            <Text style={[styles.navText, currentWordIndex === SAMPLE_WORDS.length - 1 && styles.navTextDisabled]}>下一个</Text>
-          </TouchableOpacity>
-        </View>
+
       </SafeAreaView>
       
       {/* 标记栏恢复显示 */}
@@ -214,16 +273,16 @@ export default function StudyScreen() {
         ]}
       >
         <View pointerEvents="auto" style={styles.markBar}>
-          <TouchableOpacity style={[styles.markBtn, styles.markPositive]} onPress={() => goNext()} activeOpacity={0.7}>
+          <TouchableOpacity style={[styles.markBtn, styles.markPositive]} onPress={markAsFamiliar} activeOpacity={0.7}>
             <View style={styles.markContentRow}>
               <Ionicons name="happy" size={20} color={COLORS.darkBlue} />
-              <Text style={[styles.markTextStrong, styles.markTextWithIcon]}>有感觉</Text>
+              <Text style={[styles.markTextStrong, styles.markTextWithIcon]}>熟悉</Text>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.markBtn, styles.markNegative]} onPress={() => goPrev()} activeOpacity={0.7}>
+          <TouchableOpacity style={[styles.markBtn, styles.markNegative]} onPress={markAsUnfamiliar} activeOpacity={0.7}>
             <View style={styles.markContentRow}>
               <Ionicons name="sad-outline" size={20} color={COLORS.textSecondary} />
-              <Text style={[styles.markTextWeak, styles.markTextWithIcon]}>还不足</Text>
+              <Text style={[styles.markTextWeak, styles.markTextWithIcon]}>不熟悉</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -253,8 +312,23 @@ const styles = StyleSheet.create({
     right: 0,
     height: 44,
     zIndex: 5,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 12,
+  },
+  headerInfo: {
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  headerSubtitle: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 1,
   },
   backBtn: {
     width: 36,

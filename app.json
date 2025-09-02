@@ -4,11 +4,8 @@
     "slug": "while-vocab",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "assetBundlePatterns": [
@@ -16,27 +13,23 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.while.vocab"
+      "bundleIdentifier": "com.whilevocab.app"
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
-      },
-      "package": "com.while.vocab",
-      "versionCode": 1,
-      "compileSdkVersion": 34,
-      "targetSdkVersion": 34,
-      "buildToolsVersion": "34.0.0"
+      "package": "com.whilevocab.app",
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro"
     },
-    "plugins": [],
+    "plugins": [
+      "expo-font"
+    ],
     "extra": {
       "eas": {
-        "projectId": "your-project-id-here"
+        "projectId": "ef1d34a4-cd94-4c78-b0ea-f1085b0b5494"
       }
-    }
+    },
+    "owner": "javierchen"
   }
 }

@@ -17,6 +17,12 @@ import { Ionicons } from '@expo/vector-icons';
 import HomeScreen from '@/screens/HomeScreen';
 import StudyScreen from '@/screens/StudyScreen';
 import WordListScreen from '@/screens/WordListScreen';
+import StatsScreen from '@/screens/StatsScreen';
+import AddWordScreen from '@/screens/AddWordScreen';
+import ImportWordsScreen from '@/screens/ImportWordsScreen';
+import WordDetailScreen from '@/screens/WordDetailScreen';
+import SelectWordBookScreen from '@/screens/SelectWordBookScreen';
+import TaggingScreen from '@/screens/TaggingScreen';
 import { COLORS } from '../constants/theme';
 import { TabBarVisibilityContext, useTabBarVisibility } from './TabBarVisibilityContext';
 
@@ -201,6 +207,54 @@ export default function AppNavigator() {
           <Stack.Screen 
             name="Study" 
             component={StudyScreen}
+            options={{
+              gestureEnabled: false,
+              presentation: 'card',
+            }}
+          />
+          <Stack.Screen 
+            name="Stats" 
+            component={StatsScreen}
+            options={{
+              gestureEnabled: true,
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen 
+            name="AddWord" 
+            component={AddWordScreen}
+            options={{
+              gestureEnabled: true,
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen 
+            name="ImportWords" 
+            component={ImportWordsScreen}
+            options={{
+              gestureEnabled: true,
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen 
+            name="WordDetail" 
+            component={WordDetailScreen}
+            options={{
+              gestureEnabled: true,
+              presentation: 'card',
+            }}
+          />
+          <Stack.Screen 
+            name="SelectWordBook" 
+            component={SelectWordBookScreen}
+            options={{
+              gestureEnabled: true,
+              presentation: 'card',
+            }}
+          />
+          <Stack.Screen 
+            name="Tagging" 
+            component={TaggingScreen}
             options={{
               gestureEnabled: false,
               presentation: 'card',

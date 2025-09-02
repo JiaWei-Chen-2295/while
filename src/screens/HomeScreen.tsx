@@ -135,7 +135,7 @@ export default function HomeScreen() {
           {/* 复习按钮 */}
           <View style={styles.reviewButtonContainer}>
             <ReviewButton onPress={() => {
-              navigation.navigate('Study' as never);
+              navigation.navigate('SelectWordBook' as never);
             }} />
           </View>
         </Animated.View>
